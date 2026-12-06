@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import time
 from typing import Any
 
@@ -10,6 +11,10 @@ from apify import Actor
 
 from .extractor import PDFParseError, extract_tables_from_pdf
 from .ssrf import PDFDownloadError, SSRFBlockedError, safe_fetch_pdf
+
+# MuPDF C internals are not thread-safe and table detection is memory-intensive;
+# serialize PDF parsing while keeping network downloads concurrent.
+_PARSE_LOCK = asyncio.Lock()
 
 
 async def _process_one_pdf(
@@ -26,16 +31,19 @@ async def _process_one_pdf(
     started = time.perf_counter()
     try:
         downloaded = await safe_fetch_pdf(url, max_bytes=max_bytes)
-        extracted = await asyncio.to_thread(
-            extract_tables_from_pdf,
-            downloaded.content,
-            source_url=downloaded.final_url,
-            max_pages=max_pages,
-            strategy=strategy,
-            include_csv=include_csv,
-            include_markdown=include_markdown,
-            include_page_text=include_page_text,
-        )
+        async with _PARSE_LOCK:
+            extracted = await asyncio.to_thread(
+                extract_tables_from_pdf,
+                downloaded.content,
+                source_url=downloaded.final_url,
+                max_pages=max_pages,
+                strategy=strategy,
+                include_csv=include_csv,
+                include_markdown=include_markdown,
+                include_page_text=include_page_text,
+            )
+            del downloaded
+            gc.collect()
         extracted["requestedUrl"] = url
         extracted["durationMs"] = int((time.perf_counter() - started) * 1000)
 
@@ -49,7 +57,7 @@ async def _process_one_pdf(
                 for tbl in extracted["tables"]:
                     item = {
                         "requestedUrl": url,
-                        "sourceUrl": downloaded.final_url,
+                        "sourceUrl": extracted["sourceUrl"],
                         "status": "ok",
                         "pdfTitle": extracted["metadata"]["title"],
                         "pageCount": extracted["pageCount"],
@@ -62,7 +70,7 @@ async def _process_one_pdf(
             else:
                 await Actor.push_data({
                     "requestedUrl": url,
-                    "sourceUrl": downloaded.final_url,
+                    "sourceUrl": extracted["sourceUrl"],
                     "status": "ok_no_tables",
                     "pdfTitle": extracted["metadata"]["title"],
                     "pageCount": extracted["pageCount"],
