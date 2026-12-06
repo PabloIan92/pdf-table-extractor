@@ -1,0 +1,79 @@
+{
+  "title": "PDF Table Extractor Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "pdfUrls": {
+      "title": "Public PDF URLs",
+      "type": "array",
+      "description": "List of publicly accessible HTTP(S) PDF URLs to download and extract tables from. Private network, localhost, and authenticated URLs are rejected.",
+      "editor": "stringList",
+      "prefill": [
+        "https://raw.githubusercontent.com/PabloIan92/pdf-table-extractor/main/examples/sample-quarterly-financials.pdf",
+        "https://raw.githubusercontent.com/jsvine/pdfplumber/stable/examples/pdfs/background-checks.pdf"
+      ],
+      "default": [
+        "https://raw.githubusercontent.com/PabloIan92/pdf-table-extractor/main/examples/sample-quarterly-financials.pdf"
+      ]
+    },
+    "tableStrategy": {
+      "title": "Table Detection Strategy",
+      "type": "string",
+      "description": "'auto' detects ruled/bordered tables first and falls back to text-aligned columns on pages without lines. Use 'lines' for strict bordered tables or 'text' for borderless tables.",
+      "enum": ["auto", "lines", "text"],
+      "enumTitles": ["Auto (Lines -> Text Fallback)", "Lines (Bordered Tables)", "Text (Borderless Columns)"],
+      "default": "auto"
+    },
+    "outputMode": {
+      "title": "Dataset Output Mode",
+      "type": "string",
+      "description": "'per_table' pushes one dataset item per extracted table (ideal for spreadsheet/CSV export). 'per_pdf' groups all tables inside one item per PDF document.",
+      "enum": ["per_table", "per_pdf"],
+      "enumTitles": ["One Dataset Item per Table (Best for CSV/n8n)", "One Dataset Item per PDF Document"],
+      "default": "per_table"
+    },
+    "maxPagesPerPdf": {
+      "title": "Max Pages per PDF",
+      "type": "integer",
+      "description": "Maximum number of pages to scan per PDF document.",
+      "default": 25,
+      "minimum": 1,
+      "maximum": 200
+    },
+    "includeCsv": {
+      "title": "Include RFC-4180 CSV String",
+      "type": "boolean",
+      "description": "Include a ready-to-save CSV string for every extracted table.",
+      "default": true
+    },
+    "includeMarkdown": {
+      "title": "Include LLM-Ready Markdown Table",
+      "type": "boolean",
+      "description": "Include a clean Markdown table string (ideal for RAG, AI agents, and prompt pipelines).",
+      "default": true
+    },
+    "includePageText": {
+      "title": "Include Raw Page Text",
+      "type": "boolean",
+      "description": "Include full extracted text alongside tables for additional document context.",
+      "default": false
+    },
+    "maxFileSizeMb": {
+      "title": "Max File Size (MB)",
+      "type": "integer",
+      "description": "Safety limit per downloaded PDF file in megabytes.",
+      "default": 20,
+      "minimum": 1,
+      "maximum": 50
+    },
+    "maxConcurrency": {
+      "title": "Max Concurrency",
+      "type": "integer",
+      "description": "Maximum number of PDFs processed concurrently.",
+      "default": 3,
+      "minimum": 1,
+      "maximum": 10
+    }
+  },
+  "required": ["pdfUrls"]
+}

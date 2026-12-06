@@ -1,0 +1,12 @@
+{
+  "pdf-processed": {
+    "eventTitle": "PDF processed",
+    "eventDescription": "Charged once per PDF successfully downloaded and parsed into structured tables. Zero charge on failed, blocked, or malformed PDFs.",
+    "eventPriceUsd": 0.01
+  },
+  "apify-actor-start": {
+    "eventTitle": "Actor start",
+    "eventDescription": "One-time actor initialization charge.",
+    "eventPriceUsd": 0.00005
+  }
+}

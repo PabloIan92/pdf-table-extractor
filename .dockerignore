@@ -1,0 +1,7 @@
+.git
+__pycache__
+.venv
+apify_storage
+storage
+tests
+.pytest_cache
