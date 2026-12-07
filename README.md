@@ -1,53 +1,57 @@
 # PDF Table Extractor to JSON, CSV & Markdown
 
-Fast, browserless Apify Actor powered by **MuPDF (C-backed PyMuPDF)** that downloads publicly accessible PDFs and extracts structured tables into **normalized JSON records**, **RFC-4180 CSV**, and **LLM-ready Markdown** — complete with page numbers, bounding boxes, and document metadata.
+Stop fighting broken copy-paste formatting or slow headless browsers to pull tables out of PDFs. This browserless Apify Actor uses native **MuPDF (PyMuPDF)** to extract structured tables from public PDF URLs into normalized **JSON records**, **RFC-4180 CSV**, and **LLM-ready Markdown** in under 60 seconds, with page numbers and bounding boxes included.
 
-Built for **operations teams, finance/revops analysts, data engineers, n8n/Make automation workflows, and AI/RAG pipelines** that need clean tabular data out of financial reports, invoices, price sheets, catalogs, and public government PDFs without spinning up slow headless browsers.
+Built for **data engineers, finance/revops teams, n8n/Make automation developers, and AI/RAG pipelines**.
 
----
+[Run on Apify Store](https://apify.com/pabloian92/pdf-table-extractor) | [GitHub Source](https://github.com/PabloIan92/pdf-table-extractor)
 
-## Key Features
+## Quickstart (Copy-Paste in <60 Seconds)
 
-- **Ultra-fast & browserless:** Native MuPDF table detection processes multi-page PDFs in milliseconds with minimal compute usage.
-- **Dual detection engine (`auto`, `lines`, `text`):** Detects bordered/ruled tables first and automatically falls back to text-aligned column extraction on borderless pages.
-- **3 structured outputs per table:**
-  - `records`: Array of `{column: value}` JSON objects ready for spreadsheets, SQL, Airtable, or n8n.
-  - `csv`: Valid RFC-4180 CSV string.
-  - `markdown`: Clean Markdown table ready for LLM prompts and RAG ingestion.
-- **Zero charge on failures (Pay-Per-Event):** Charged `$0.01` (`pdf-processed`) **only** when a PDF is downloaded and parsed successfully. Failed URLs, 404s, non-PDFs, oversized files, or blocked hosts cost `$0`.
-- **Hardened security:** Strict SSRF protection validates DNS on every redirect hop and blocks all private, loopback, link-local, CGNAT, and cloud metadata IPs. Streaming size caps protect against memory bombs.
+Trigger a synchronous run via the Apify REST API (or click **Try for free** on the [Apify Actor page](https://apify.com/pabloian92/pdf-table-extractor)):
 
----
-
-## Input Example
-
-```json
-{
-  "pdfUrls": [
-    "https://raw.githubusercontent.com/PabloIan92/pdf-table-extractor/main/examples/sample-quarterly-financials.pdf",
-    "https://raw.githubusercontent.com/jsvine/pdfplumber/stable/examples/pdfs/background-checks.pdf"
-  ],
-  "tableStrategy": "auto",
-  "outputMode": "per_table",
-  "maxPagesPerPdf": 25,
-  "includeCsv": true,
-  "includeMarkdown": true,
-  "includePageText": false,
-  "maxFileSizeMb": 20,
-  "maxConcurrency": 3
-}
+```bash
+curl -X POST "https://api.apify.com/v2/acts/pabloian92~pdf-table-extractor/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "pdfUrls": [
+      "https://raw.githubusercontent.com/PabloIan92/pdf-table-extractor/main/examples/sample-quarterly-financials.pdf"
+    ],
+    "tableStrategy": "auto",
+    "outputMode": "per_table",
+    "maxPagesPerPdf": 25,
+    "includeCsv": true,
+    "includeMarkdown": true
+  }'
 ```
 
----
+Or run via the Apify CLI:
 
-## Output Example (`outputMode: "per_table"`)
+```bash
+apify call pabloian92/pdf-table-extractor --input='{"pdfUrls":["https://raw.githubusercontent.com/PabloIan92/pdf-table-extractor/main/examples/sample-quarterly-financials.pdf"]}'
+```
+
+## Key Capabilities
+
+- **Browserless MuPDF engine:** Parses multi-page text-based PDFs natively in C without Chromium startup overhead, keeping memory and run times low.
+- **3 table detection strategies (`auto`, `lines`, `text`):** Detects bordered/ruled tables first and automatically falls back to text-aligned column extraction on borderless layouts.
+- **3 structured outputs per table:**
+  - `records`: Array of `{column: value}` JSON objects ready for SQL, Airtable, Google Sheets, or n8n.
+  - `csv`: RFC-4180 compliant CSV string.
+  - `markdown`: Clean Markdown table ready for LLM prompts and RAG vector ingestion.
+- **Verified extraction core:** Covered by 8 automated unit tests (`pytest`) validating table parsing, strategy fallback, CSV/Markdown rendering, and SSRF guards.
+- **Run-level `SUMMARY` KPI report:** Writes `pdfsSucceeded`, `pdfsFailed`, `totalTablesExtracted`, `totalDataRows`, `chargedEvents`, and `durationMs` to the default Key-Value Store under `SUMMARY`.
+
+## Sample Output (`outputMode: "per_table"`)
+
+Real output structure returned for the bundled sample quarterly financials PDF:
 
 ```json
 {
   "requestedUrl": "https://raw.githubusercontent.com/PabloIan92/pdf-table-extractor/main/examples/sample-quarterly-financials.pdf",
   "sourceUrl": "https://raw.githubusercontent.com/PabloIan92/pdf-table-extractor/main/examples/sample-quarterly-financials.pdf",
   "status": "ok",
-  "pdfTitle": "Acme Cloud — FY2026 Quarterly Financials & Plan Matrix",
+  "pdfTitle": "Acme Cloud - FY2026 Quarterly Financials & Plan Matrix",
   "pageCount": 2,
   "pagesProcessed": 2,
   "tableCountInPdf": 2,
@@ -73,32 +77,44 @@ Built for **operations teams, finance/revops analysts, data engineers, n8n/Make 
 }
 ```
 
-A run-level KPI summary (`pdfsSucceeded`, `pdfsFailed`, `totalTablesExtracted`, `totalDataRows`, `chargedEvents`, `durationMs`) is also written to the Key-Value Store under record **`SUMMARY`**.
+## Transparent Pay-Per-Event Pricing & ROI
 
----
+| Event | Price (USD) | Effective Rate | When Charged |
+| :--- | :---: | :---: | :--- |
+| `pdf-processed` | **$0.01** | $10 per 1,000 PDFs | Once per PDF successfully downloaded and parsed |
+| `apify-actor-start` | **$0.00005** | One-time per run | Actor run initialization |
 
-## Pricing (Pay-Per-Event)
+- **Manual vs. Automated ROI:** Manually re-keying or cleaning tables from 50 supplier price sheets or quarterly PDFs takes hours of analyst time. Automated extraction runs in seconds for **$0.50** total (`50 x $0.01`).
+- **Apify Free Tier:** Apify's free tier ($5/month platform credit) covers up to **490+ PDFs per month** at $0.01/PDF.
+- **Zero-charge guarantee on failures:** Unreachable URLs, 404s, non-PDF responses, encrypted PDFs, oversized files, and SSRF-blocked hosts are never billed.
 
-| Event | Price (USD) | When Charged |
-| :--- | :---: | :--- |
-| `pdf-processed` | **$0.01** | Once per PDF successfully downloaded and parsed |
-| `apify-actor-start` | $0.00005 | Once per Actor run start |
+## Security, Zero-Credentials & Privacy
 
-> **Fair billing guarantee:** Unreachable URLs, non-PDF files, encrypted PDFs, oversized documents, and SSRF-blocked addresses are never billed.
+- **Zero-credentials & read-only:** Requires no target logins, cookies, or API keys. Fetches only publicly accessible HTTP(S) PDF URLs.
+- **Strict SSRF protection:** Validates DNS resolution on every request and redirect hop, blocking loopback addresses, RFC1918 private networks, CGNAT ranges, link-local addresses, and cloud metadata endpoints.
+- **Stateless & no data stored externally:** Runs inside your isolated Apify container with streaming file-size caps (20 MB default via `maxFileSizeMb`). Output is written only to your own Apify Dataset and Key-Value Store.
 
----
+## Input Parameters
 
-## Use Cases
+| Parameter | Type | Default | Description |
+| :--- | :--- | :---: | :--- |
+| `pdfUrls` | `string[]` | required | List of public HTTP(S) PDF URLs to process |
+| `tableStrategy` | `string` | `"auto"` | Table detection mode: `auto`, `lines`, or `text` |
+| `outputMode` | `string` | `"per_table"` | Emit one dataset item per table (`per_table`) or per PDF (`per_pdf`) |
+| `maxPagesPerPdf` | `integer` | `25` | Maximum pages to scan per PDF |
+| `includeCsv` | `boolean` | `true` | Include RFC-4180 CSV string per table |
+| `includeMarkdown` | `boolean` | `true` | Include LLM-ready Markdown table per table |
+| `includePageText` | `boolean` | `false` | Include raw extracted text per page |
+| `maxFileSizeMb` | `integer` | `20` | Streaming download size cap in MB |
+| `maxConcurrency` | `integer` | `3` | Concurrent PDF download/parse workers |
 
-- **Financial & Accounting Ops:** Convert public quarterly earnings, vendor rate cards, and invoice PDFs directly into CSV/JSON for Google Sheets, Excel, or ERP import.
-- **AI Agents & RAG Pipelines:** Feed clean Markdown tables from technical datasheets and regulatory PDFs into LLMs without garbled text columns.
-- **n8n / Make / Zapier Automations:** Trigger extraction via Apify API whenever a new public report or supplier price list is published.
-- **Compliance & Research:** Batch-extract tables from government bulletins, public tenders, and statistical disclosures.
+## FAQ & Limitations
 
----
+### Does this Actor work on scanned image-only PDFs?
+No. It extracts tables from PDFs with an embedded text layer using native MuPDF vector/text geometry. Scanned image-only PDFs require an OCR pass before table extraction.
 
-## Scope & Compliance
+### What happens if a URL times out, returns 404, or exceeds the 20 MB size cap?
+The Actor logs the failure reason in the dataset/summary without crashing the batch and charges **$0** for that URL (`pdf-processed` fires only on successful parses).
 
-- Processes **publicly accessible HTTP(S) PDF URLs** only.
-- Does not bypass authentication, paywalls, or access controls.
-- Scanned image-only PDFs without an embedded text layer require OCR prior to extraction.
+### Can I pass authenticated or internal intranet PDF links?
+No. By design, the Actor is read-only for public HTTP(S) URLs and blocks private networks, loopback hosts, and cloud metadata endpoints to prevent SSRF abuse. For private files, generate a short-lived signed HTTPS URL (such as an S3 or GCS pre-signed URL) before passing it in `pdfUrls`.
