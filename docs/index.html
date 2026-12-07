@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Table Formatter &amp; Batch API Builder — JSON, RFC-4180 CSV &amp; LLM Markdown</title>
+  <meta name="description" content="Clean messy pasted PDF tables, CSV, or TSV locally in your browser into JSON records, RFC-4180 CSV, and LLM-ready Markdown. Zero upload (CSP connect-src none). Generate Apify Batch PDF Extractor API snippets ($0.01/PDF)." />
+  <link rel="canonical" href="https://pabloian92.github.io/pdf-table-extractor/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PDF Table Formatter &amp; Apify Batch Request Generator" />
+  <meta property="og:description" content="100% client-side table cleaner for JSON, RFC-4180 CSV, and LLM Markdown — plus ready-to-run cURL, Python, and n8n snippets for batch PDF extraction." />
+  <meta property="og:url" content="https://pabloian92.github.io/pdf-table-extractor/" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2318181b'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-weight='700' font-size='14' fill='%23ffffff'%3EPT%3C/text%3E%3C/svg%3E" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "PDF Table Formatter & Batch Extractor Builder",
+    "applicationCategory": "DeveloperApplication",
+    "applicationSubCategory": "Data Extraction",
+    "operatingSystem": "Any (Web Browser)",
+    "url": "https://pabloian92.github.io/pdf-table-extractor/",
+    "codeRepository": "https://github.com/PabloIan92/pdf-table-extractor",
+    "description": "Zero-upload in-browser tool to clean pasted PDF tables, CSV, and TSV into normalized JSON records, RFC-4180 CSV, and LLM-ready Markdown, paired with a batch API request builder for the browserless PyMuPDF Apify Actor.",
+    "isAccessibleForFree": true,
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Free Browser Table Formatter",
+        "price": "0",
+        "priceCurrency": "USD",
+        "url": "https://pabloian92.github.io/pdf-table-extractor/"
+      },
+      {
+        "@type": "Offer",
+        "name": "Apify PDF Table Extractor Actor (Pay-Per-Event)",
+        "price": "0.01",
+        "priceCurrency": "USD",
+        "url": "https://apify.com/pabloian92/pdf-table-extractor"
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --surface-alt: #f0eee6;
+      --border: #dad6c8;
+      --border-strong: #bdb7a5;
+      --ink: #18181b;
+      --ink-muted: #52525b;
+      --ink-subtle: #71717a;
+      --accent: #b44318;
+      --accent-hover: #963612;
+      --accent-soft: #fdf1ec;
+      --ok: #0f766e;
+      --ok-soft: #ecfdf5;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --code-bg: #16181c;
+      --code-ink: #e9edf2;
+      --shadow: 0 1px 2px rgba(24, 24, 27, 0.05);
+      --radius: 8px;
+      --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #111315;
+      --surface: #181b1f;
+      --surface-alt: #20242a;
+      --border: #2c323b;
+      --border-strong: #3d4551;
+      --ink: #f1f3f5;
+      --ink-muted: #a8b0bc;
+      --ink-subtle: #828b97;
+      --accent: #e57347;
+      --accent-hover: #f0885f;
+      --accent-soft: rgba(229, 115, 71, 0.14);
+      --ok: #2dd4bf;
+      --ok-soft: rgba(45, 212, 191, 0.12);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --code-bg: #0c0e11;
+      --code-ink: #e5eaf0;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .brand:hover { text-decoration: none; }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .privacy-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+
+    .nav-link:hover {
+      color: var(--ink);
+      background: var(--surface-alt);
+      text-decoration: none;
+    }
+
+    .btn-theme {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-theme:hover { border-color: var(--border-strong); }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 120ms ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      text-decoration: none;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-alt);
+      text-decoration: none;
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    .hero {
+      margin-bottom: 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: end;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 3vw, 32px);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      font-weight: 750;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 72ch;
+      color: var(--ink-muted);
+      font-size: 15px;
+    }
+
+    .hero code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .hero-meta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .meta-chip {
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+
+    /* Workbench Grid */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 34px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .panel-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-sub {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    /* Sample Bar */
+    .samples-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .samples-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-size: 12.5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Dropzone + Textarea */
+    .drop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface-alt);
+      font-size: 13px;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+    }
+
+    .drop-row.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--ink);
+    }
+
+    .file-input-label {
+      font-weight: 600;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      line-height: 1.5;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    #rawInput {
+      min-height: 220px;
+      resize: vertical;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    /* Controls Grid */
+    .controls-grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .check-group {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+      margin-top: 2px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-item input { width: auto; accent-color: var(--accent); }
+
+    /* Output Panel Tabs & Stats */
+    .stats-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .stat-pill {
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      background: var(--surface);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 11px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover { color: var(--ink); }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .output-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hint-inline {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .hint-inline.ok { color: var(--ok); font-weight: 600; }
+    .hint-inline.warn { color: var(--warn); font-weight: 500; }
+
+    .output-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preview-wrap {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: auto;
+      max-height: 410px;
+      background: var(--bg);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      font-family: var(--font-mono);
+    }
+
+    table.data-table th, table.data-table td {
+      padding: 8px 11px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    table.data-table th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    table.data-table tr:last-child td { border-bottom: none; }
+    table.data-table th:last-child, table.data-table td:last-child { border-right: none; }
+
+    pre.code-out {
+      margin: 0;
+      padding: 14px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      border-radius: 6px;
+      overflow: auto;
+      max-height: 410px;
+      white-space: pre;
+    }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+
+    /* Batch API PLG Section */
+    .section-divider {
+      margin: 34px 0 18px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-divider h2 {
+      margin: 0;
+      font-size: 21px;
+      letter-spacing: -0.02em;
+    }
+
+    .section-divider p {
+      margin: 4px 0 0;
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+
+    .batch-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .cost-bar {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .cost-amount {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .cost-note {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .cta-strip {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 44px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; }
+      .workbench, .batch-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .topbar-inner { padding: 10px 14px; }
+      .container { padding: 20px 14px 40px; }
+      .controls-grid, .check-group, .form-grid-3 { grid-template-columns: 1fr; }
+      .privacy-badge { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#formatter">
+        <span class="brand-mark" aria-hidden="true">PT</span>
+        <span>PDF Table Formatter</span>
+      </a>
+      <span class="privacy-badge" title="Enforced by Content-Security-Policy: connect-src 'none'">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        100% Client-Side &middot; connect-src 'none'
+      </span>
+      <nav class="top-actions" aria-label="Primary">
+        <a class="nav-link" href="#formatter">Table Cleaner</a>
+        <a class="nav-link" href="#batch-api">Batch PDF API</a>
+        <a class="nav-link" href="https://github.com/PabloIan92/pdf-table-extractor" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <button type="button" class="btn-theme" id="themeToggle" aria-label="Toggle color theme">Theme: Light</button>
+        <a class="btn-primary" href="https://apify.com/pabloian92/pdf-table-extractor" target="_blank" rel="noopener noreferrer">Apify Actor ($0.01/PDF)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Clean messy PDF tables into JSON, RFC-4180 CSV &amp; LLM Markdown.</h1>
+        <p>Paste raw text copied from a PDF viewer or load a local <code>.csv</code> / <code>.tsv</code> file. Everything parses locally in your browser with zero uploads. Need to extract tables from dozens or thousands of PDF URLs automatically? Generate a ready-to-run batch request for our browserless PyMuPDF Apify Actor below.</p>
+      </div>
+      <div class="hero-meta">
+        <span class="meta-chip">Zero External Deps</span>
+        <span class="meta-chip">RFC-4180 Compliant</span>
+        <span class="meta-chip">PyMuPDF Batch Actor: $0.01/PDF</span>
+      </div>
+    </section>
+
+    <!-- Interactive Workbench -->
+    <section id="formatter" class="workbench" aria-label="In-Browser Table Formatter">
+      <!-- Left: Input -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">1. Input Raw Table Text or Local File</h2>
+            <div class="panel-sub">Handles multi-space PDF copy-paste, CSV, TSV, and pipe-delimited Markdown</div>
+          </div>
+          <button type="button" class="btn-secondary" id="clearInputBtn">Clear</button>
+        </div>
+        <div class="panel-body">
+          <div class="samples-bar">
+            <span class="samples-label">Samples:</span>
+            <button type="button" class="pill-btn" data-sample="pdf">Quarterly Financials (PDF Paste)</button>
+            <button type="button" class="pill-btn" data-sample="csv">Supplier Catalog (CSV)</button>
+            <button type="button" class="pill-btn" data-sample="pipe">Invoice Ledger (Pipe/OCR)</button>
+          </div>
+
+          <div class="drop-row" id="dropZone">
+            <span>Drop a local <code>.csv</code>, <code>.tsv</code>, or <code>.txt</code> file here, or <label for="filePicker" class="file-input-label">browse file</label>.</span>
+            <input type="file" id="filePicker" class="sr-only" accept=".csv,.tsv,.txt,.md,text/csv,text/tab-separated-values,text/plain" />
+            <span id="fileStatus" class="hint-inline">No file loaded</span>
+          </div>
+
+          <label for="rawInput" class="sr-only">Raw table text</label>
+          <textarea id="rawInput" spellcheck="false" placeholder="Paste messy table rows from a PDF, spreadsheet, or CSV here..."></textarea>
+
+          <div class="controls-grid">
+            <div class="field">
+              <label for="delimiterMode">Delimiter Detection</label>
+              <select id="delimiterMode">
+                <option value="auto" selected>Auto-detect (CSV / TSV / Pipe / PDF Spaces)</option>
+                <option value="spaces">Multi-space columns (2+ spaces, PDF paste)</option>
+                <option value="csv">Comma-separated (RFC-4180 CSV)</option>
+                <option value="tsv">Tab-separated (TSV)</option>
+                <option value="pipe">Pipe-delimited (| Markdown / ASCII)</option>
+                <option value="semicolon">Semicolon-separated (; EU CSV)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="emptyCellValue">Empty Cell Representation (JSON)</label>
+              <select id="emptyCellValue">
+                <option value="empty" selected>Empty string ("")</option>
+                <option value="null">JSON null</option>
+              </select>
+            </div>
+            <div class="check-group">
+              <label class="check-item"><input type="checkbox" id="optFirstHeader" checked /> First row is header</label>
+              <label class="check-item"><input type="checkbox" id="optTrim" checked /> Trim &amp; collapse spaces</label>
+              <label class="check-item"><input type="checkbox" id="optDropEmpty" checked /> Drop blank rows &amp; empty cols</label>
+              <label class="check-item"><input type="checkbox" id="optDedupeHeaders" checked /> Deduplicate column headers</label>
+              <label class="check-item"><input type="checkbox" id="optParseNumbers" /> Coerce numbers/currency in JSON</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Outputs -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">2. Cleaned Structured Output</h2>
+            <div class="panel-sub">Inspect normalized rows, then copy or export locally</div>
+          </div>
+          <div class="stats-strip" id="statsStrip">
+            <span class="stat-pill" id="statFormat">Format: —</span>
+            <span class="stat-pill" id="statShape">0 rows &times; 0 cols</span>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Output format tabs">
+          <button type="button" class="tab-btn" role="tab" id="tab-preview" aria-selected="true" data-tab="preview">Table Preview</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-json" aria-selected="false" data-tab="json">JSON Records</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-csv" aria-selected="false" data-tab="csv">RFC-4180 CSV</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-md" aria-selected="false" data-tab="md">LLM Markdown</button>
+        </div>
+
+        <div class="panel-body">
+          <div class="output-toolbar">
+            <span id="outputHint" class="hint-inline">Ready.</span>
+            <div class="output-actions">
+              <button type="button" class="btn-secondary" id="copyOutputBtn">Copy Output</button>
+              <button type="button" class="btn-secondary" id="downloadOutputBtn">Download File</button>
+            </div>
+          </div>
+
+          <div id="outputContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Batch PDF API Generator (PLG Bridge to Apify Actor) -->
+    <section id="batch-api" aria-label="Apify Batch PDF Extractor Generator">
+      <div class="section-divider">
+        <div>
+          <h2>Automate Batch PDF Table Extraction via API ($0.01 / PDF)</h2>
+          <p>Skip manual copy-paste. Our browserless <strong>PyMuPDF Apify Actor</strong> downloads public PDFs with strict SSRF protection, runs dual line+text table detection, and returns JSON, RFC-4180 CSV, and LLM Markdown in one API call.</p>
+        </div>
+      </div>
+
+      <div class="batch-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Batch Input Builder</h3>
+              <div class="panel-sub">Configure public PDF URLs and extraction options</div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="field">
+              <label for="pdfUrlsInput">Public PDF URLs (one https:// URL per line)</label>
+              <textarea id="pdfUrlsInput" rows="4" spellcheck="false">https://raw.githubusercontent.com/PabloIan92/pdf-table-extractor/main/examples/sample-quarterly-financials.pdf
+https://raw.githubusercontent.com/jsvine/pdfplumber/stable/examples/pdfs/background-checks.pdf</textarea>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="field">
+                <label for="apiStrategy">tableStrategy</label>
+                <select id="apiStrategy">
+                  <option value="auto" selected>auto (lines + text fallback)</option>
+                  <option value="lines">lines (ruled tables)</option>
+                  <option value="text">text (borderless)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="apiOutputMode">outputMode</label>
+                <select id="apiOutputMode">
+                  <option value="per_table" selected>per_table</option>
+                  <option value="per_pdf">per_pdf</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="apiMaxPages">maxPagesPerPdf</label>
+                <input type="number" id="apiMaxPages" min="1" max="500" value="25" />
+              </div>
+            </div>
+
+            <div class="check-group" style="margin-top: 12px;">
+              <label class="check-item"><input type="checkbox" id="apiIncludeCsv" checked /> includeCsv</label>
+              <label class="check-item"><input type="checkbox" id="apiIncludeMd" checked /> includeMarkdown</label>
+            </div>
+
+            <div class="cost-bar">
+              <div>
+                <div class="cost-amount" id="costEstimate">Est. $0.02 (2 PDFs)</div>
+                <div class="cost-note">Pay-Per-Event: $0.01 per successfully parsed PDF. Failed URLs, 404s, or non-PDFs cost $0.</div>
+              </div>
+            </div>
+
+            <div class="cta-strip">
+              <a class="btn-primary" href="https://apify.com/pabloian92/pdf-table-extractor" target="_blank" rel="noopener noreferrer">Run on Apify Store</a>
+              <a class="btn-secondary" href="https://github.com/PabloIan92/pdf-table-extractor" target="_blank" rel="noopener noreferrer">View Source &amp; SSRF Docs</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Ready-to-Run API Snippets</h3>
+              <div class="panel-sub">Replace <code>YOUR_APIFY_TOKEN</code> with your Apify personal API token</div>
+            </div>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Snippet language tabs">
+            <button type="button" class="tab-btn" role="tab" aria-selected="true" data-snippet="curl">cURL</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-snippet="python">Python</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-snippet="n8n">n8n HTTP Node</button>
+          </div>
+          <div class="panel-body">
+            <div class="output-toolbar">
+              <span id="snippetHint" class="hint-inline">Valid public URLs ready.</span>
+              <button type="button" class="btn-secondary" id="copySnippetBtn">Copy Snippet</button>
+            </div>
+            <pre class="code-out" id="snippetCode"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>Built for data engineers, RevOps analysts, and RAG pipelines. Zero cookies, zero trackers, zero server uploads.</div>
+      <div class="footer-links">
+        <a href="https://apify.com/pabloian92/pdf-table-extractor" target="_blank" rel="noopener noreferrer">Apify Store</a>
+        <a href="https://github.com/PabloIan92/pdf-table-extractor" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        <a href="https://github.com/PabloIan92/pdf-table-extractor/blob/main/README.md" target="_blank" rel="noopener noreferrer">Documentation</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const SAMPLES = {
+        pdf: [
+          "Quarter    Revenue (USD)    Gross Margin    Active Customers    Net Retention",
+          "Q1 2026    $1,240,500       81.4%           412                 114%",
+          "Q2 2026    $1,418,900       82.1%           468                 116%",
+          "Q3 2026    $1,605,250       83.0%           521                 118%",
+          "Q4 2026    $1,892,400       83.7%           589                 121%"
+        ].join("\n"),
+        csv: [
+          'SKU,Product Name,Category,Unit Price,Unit Price,Stock Status',
+          'SW-101,"Managed Switch, 24-Port PoE",Networking,"$349.00","$319.00",In Stock',
+          'RT-204,"Edge Router, Dual SFP+",Networking,"$485.50","$450.00",Low Stock',
+          ',,,,,',
+          'ONT-09,"GPON Optical Terminal",Fiber,"$42.00","$38.50",In Stock'
+        ].join("\n"),
+        pipe: [
+          "| Invoice ID | Vendor | Issue Date | Amount (USD) | Status |",
+          "| --- | --- | --- | ---: | --- |",
+          "| INV-2026-081 | Northstar Cloud | 2026-10-01 | 2450.00 | Paid |",
+          "| INV-2026-082 | FiberCore Transit | 2026-10-08 | 1890.50 | Pending |",
+          "| INV-2026-083 | Telemetry Ops | 2026-10-15 | 640.00 | Paid |"
+        ].join("\n")
+      };
+
+      const state = {
+        activeTab: "preview",
+        activeSnippet: "curl",
+        parsed: null
+      };
+
+      const el = {
+        rawInput: document.getElementById("rawInput"),
+        delimiterMode: document.getElementById("delimiterMode"),
+        emptyCellValue: document.getElementById("emptyCellValue"),
+        optFirstHeader: document.getElementById("optFirstHeader"),
+        optTrim: document.getElementById("optTrim"),
+        optDropEmpty: document.getElementById("optDropEmpty"),
+        optDedupeHeaders: document.getElementById("optDedupeHeaders"),
+        optParseNumbers: document.getElementById("optParseNumbers"),
+        clearInputBtn: document.getElementById("clearInputBtn"),
+        dropZone: document.getElementById("dropZone"),
+        filePicker: document.getElementById("filePicker"),
+        fileStatus: document.getElementById("fileStatus"),
+        statFormat: document.getElementById("statFormat"),
+        statShape: document.getElementById("statShape"),
+        outputHint: document.getElementById("outputHint"),
+        outputContainer: document.getElementById("outputContainer"),
+        copyOutputBtn: document.getElementById("copyOutputBtn"),
+        downloadOutputBtn: document.getElementById("downloadOutputBtn"),
+        pdfUrlsInput: document.getElementById("pdfUrlsInput"),
+        apiStrategy: document.getElementById("apiStrategy"),
+        apiOutputMode: document.getElementById("apiOutputMode"),
+        apiMaxPages: document.getElementById("apiMaxPages"),
+        apiIncludeCsv: document.getElementById("apiIncludeCsv"),
+        apiIncludeMd: document.getElementById("apiIncludeMd"),
+        costEstimate: document.getElementById("costEstimate"),
+        snippetHint: document.getElementById("snippetHint"),
+        snippetCode: document.getElementById("snippetCode"),
+        copySnippetBtn: document.getElementById("copySnippetBtn"),
+        themeToggle: document.getElementById("themeToggle")
+      };
+
+      // Theme initialization
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        el.themeToggle.textContent = theme === "dark" ? "Theme: Dark" : "Theme: Light";
+        try { localStorage.setItem("pte_theme", theme); } catch (_) {}
+      }
+
+      const savedTheme = (function () {
+        try { return localStorage.getItem("pte_theme"); } catch (_) { return null; }
+      })();
+      if (savedTheme === "dark" || savedTheme === "light") {
+        applyTheme(savedTheme);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        applyTheme("dark");
+      }
+
+      el.themeToggle.addEventListener("click", function () {
+        const current = document.documentElement.getAttribute("data-theme");
+        applyTheme(current === "dark" ? "light" : "dark");
+      });
+
+      // RFC-4180 delimiter-separated parser
+      function parseDelimited(text, sep) {
+        const rows = [];
+        let row = [];
+        let field = "";
+        let inQuotes = false;
+        let i = 0;
+
+        while (i < text.length) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') {
+                field += '"';
+                i += 2;
+              } else {
+                inQuotes = false;
+                i += 1;
+              }
+            } else {
+              field += ch;
+              i += 1;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+              i += 1;
+            } else if (ch === sep) {
+              row.push(field);
+              field = "";
+              i += 1;
+            } else if (ch === "\r") {
+              if (text[i + 1] === "\n") i += 1;
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = "";
+              i += 1;
+            } else if (ch === "\n") {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = "";
+              i += 1;
+            } else {
+              field += ch;
+              i += 1;
+            }
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      function parsePipeTable(text) {
+        const lines = text.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
+        const rows = [];
+        for (let i = 0; i < lines.length; i++) {
+          let line = lines[i].trim();
+          if (line.startsWith("|")) line = line.slice(1);
+          if (line.endsWith("|")) line = line.slice(0, -1);
+          const cells = line.split("|").map(function (c) { return c.trim(); });
+          // Skip Markdown divider rows like | --- | ---: |
+          const isDivider = cells.length > 0 && cells.every(function (c) {
+            return /^:?-{2,}:?$/.test(c);
+          });
+          if (!isDivider) rows.push(cells);
+        }
+        return rows;
+      }
+
+      function parseMultiSpace(text) {
+        const lines = text.split(/\r?\n/);
+        return lines.map(function (line) {
+          const trimmed = line.trim();
+          if (!trimmed) return [];
+          return trimmed.split(/\s{2,}|\t+/);
+        });
+      }
+
+      function detectDelimiter(text) {
+        const sampleLines = text.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; }).slice(0, 12);
+        if (sampleLines.length === 0) return "spaces";
+
+        const tabLines = sampleLines.filter(function (l) { return l.includes("\t"); }).length;
+        if (tabLines >= Math.max(1, Math.ceil(sampleLines.length * 0.6))) return "tsv";
+
+        const pipeLines = sampleLines.filter(function (l) { return (l.match(/\|/g) || []).length >= 2; }).length;
+        if (pipeLines >= Math.max(1, Math.ceil(sampleLines.length * 0.6))) return "pipe";
+
+        const multiSpaceLines = sampleLines.filter(function (l) { return /\S\s{2,}\S/.test(l); }).length;
+        const commaCount = sampleLines.reduce(function (acc, l) { return acc + (l.match(/,/g) || []).length; }, 0);
+        const semiCount = sampleLines.reduce(function (acc, l) { return acc + (l.match(/;/g) || []).length; }, 0);
+
+        if (multiSpaceLines >= Math.max(2, Math.ceil(sampleLines.length * 0.7)) && commaCount < sampleLines.length * 2) {
+          return "spaces";
+        }
+        if (semiCount > commaCount && semiCount >= sampleLines.length) return "semicolon";
+        if (commaCount >= sampleLines.length) return "csv";
+        return "spaces";
+      }
+
+      function cleanCell(val, doTrim) {
+        const s = val == null ? "" : String(val);
+        return doTrim ? s.replace(/\s+/g, " ").trim() : s;
+      }
+
+      function coerceValue(str, emptyMode, parseNumbers) {
+        if (str === "") return emptyMode === "null" ? null : "";
+        if (!parseNumbers) return str;
+        const normalized = str.replace(/^\$/, "").replace(/,/g, "");
+        if (/^-?\d+(\.\d+)?$/.test(normalized)) {
+          const num = Number(normalized);
+          if (Number.isFinite(num)) return num;
+        }
+        return str;
+      }
+
+      function escapeCsvCell(val) {
+        const s = val == null ? "" : String(val);
+        if (/[",\r\n]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function escapeMdCell(val) {
+        return (val == null ? "" : String(val)).replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+      }
+
+      function parseAndFormat() {
+        const raw = el.rawInput.value;
+        if (!raw.trim()) {
+          state.parsed = null;
+          renderOutput();
+          return;
+        }
+
+        const mode = el.delimiterMode.value === "auto" ? detectDelimiter(raw) : el.delimiterMode.value;
+        const formatLabels = {
+          csv: "RFC-4180 CSV",
+          tsv: "TSV (Tabs)",
+          pipe: "Pipe / Markdown",
+          spaces: "Multi-Space PDF",
+          semicolon: "Semicolon CSV"
+        };
+
+        let matrix;
+        if (mode === "csv") matrix = parseDelimited(raw, ",");
+        else if (mode === "tsv") matrix = parseDelimited(raw, "\t");
+        else if (mode === "semicolon") matrix = parseDelimited(raw, ";");
+        else if (mode === "pipe") matrix = parsePipeTable(raw);
+        else matrix = parseMultiSpace(raw);
+
+        const doTrim = el.optTrim.checked;
+        const dropEmpty = el.optDropEmpty.checked;
+        const firstIsHeader = el.optFirstHeader.checked;
+        const dedupeHeaders = el.optDedupeHeaders.checked;
+        const emptyMode = el.emptyCellValue.value;
+        const parseNums = el.optParseNumbers.checked;
+
+        matrix = matrix.map(function (r) {
+          return r.map(function (c) { return cleanCell(c, doTrim); });
+        });
+
+        if (dropEmpty) {
+          matrix = matrix.filter(function (r) {
+            return r.some(function (c) { return c.length > 0; });
+          });
+        }
+
+        if (matrix.length === 0) {
+          state.parsed = null;
+          renderOutput();
+          return;
+        }
+
+        let maxCols = matrix.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+        matrix = matrix.map(function (r) {
+          const copy = r.slice();
+          while (copy.length < maxCols) copy.push("");
+          return copy;
+        });
+
+        if (dropEmpty && maxCols > 0) {
+          const keepIdx = [];
+          for (let c = 0; c < maxCols; c++) {
+            if (matrix.some(function (r) { return r[c].length > 0; })) keepIdx.push(c);
+          }
+          matrix = matrix.map(function (r) {
+            return keepIdx.map(function (c) { return r[c]; });
+          });
+          maxCols = keepIdx.length;
+        }
+
+        let rawHeaders;
+        let dataRows;
+        if (firstIsHeader) {
+          rawHeaders = matrix[0].map(function (h, i) { return h || ("column_" + (i + 1)); });
+          dataRows = matrix.slice(1);
+        } else {
+          rawHeaders = Array.from({ length: maxCols }, function (_, i) { return "column_" + (i + 1); });
+          dataRows = matrix;
+        }
+
+        const headers = [];
+        const seen = Object.create(null);
+        for (let i = 0; i < rawHeaders.length; i++) {
+          let h = rawHeaders[i];
+          if (dedupeHeaders) {
+            if (seen[h]) {
+              seen[h] += 1;
+              h = h + "_" + seen[h];
+            } else {
+              seen[h] = 1;
+            }
+          }
+          headers.push(h);
+        }
+
+        const records = dataRows.map(function (r) {
+          const obj = {};
+          for (let i = 0; i < headers.length; i++) {
+            obj[headers[i]] = coerceValue(r[i], emptyMode, parseNums);
+          }
+          return obj;
+        });
+
+        const jsonStr = JSON.stringify(records, null, 2);
+        const csvLines = [headers.map(escapeCsvCell).join(",")].concat(
+          dataRows.map(function (r) { return r.map(escapeCsvCell).join(","); })
+        );
+        const csvStr = csvLines.join("\r\n");
+
+        const mdHeader = "| " + headers.map(escapeMdCell).join(" | ") + " |";
+        const mdSep = "| " + headers.map(function () { return "---"; }).join(" | ") + " |";
+        const mdRows = dataRows.map(function (r) {
+          return "| " + r.map(escapeMdCell).join(" | ") + " |";
+        });
+        const mdStr = [mdHeader, mdSep].concat(mdRows).join("\n");
+
+        state.parsed = {
+          modeLabel: formatLabels[mode] || mode,
+          headers: headers,
+          rows: dataRows,
+          jsonStr: jsonStr,
+          csvStr: csvStr,
+          mdStr: mdStr
+        };
+
+        renderOutput();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function getCurrentExport() {
+        if (!state.parsed) return null;
+        if (state.activeTab === "json") return { text: state.parsed.jsonStr, ext: "json", mime: "application/json" };
+        if (state.activeTab === "csv") return { text: state.parsed.csvStr, ext: "csv", mime: "text/csv" };
+        if (state.activeTab === "md") return { text: state.parsed.mdStr, ext: "md", mime: "text/markdown" };
+        // Preview defaults to JSON on copy/download
+        return { text: state.parsed.jsonStr, ext: "json", mime: "application/json" };
+      }
+
+      function renderOutput() {
+        if (!state.parsed) {
+          el.statFormat.textContent = "Format: —";
+          el.statShape.textContent = "0 rows × 0 cols";
+          el.copyOutputBtn.disabled = true;
+          el.downloadOutputBtn.disabled = true;
+          el.outputHint.className = "hint-inline warn";
+          el.outputHint.textContent = "Paste table text or select a sample on the left to enable copy & download.";
+          el.outputContainer.innerHTML = '<div class="empty-state">No table data yet. Click a sample preset above or paste rows copied from a PDF.</div>';
+          return;
+        }
+
+        const p = state.parsed;
+        el.statFormat.textContent = "Detected: " + p.modeLabel;
+        el.statShape.textContent = p.rows.length + " rows × " + p.headers.length + " cols";
+        el.copyOutputBtn.disabled = false;
+        el.downloadOutputBtn.disabled = false;
+        el.outputHint.className = "hint-inline";
+        el.outputHint.textContent = state.activeTab === "preview"
+          ? "Showing normalized table. Copy/Download exports JSON records (switch tabs for CSV or Markdown)."
+          : "Ready to copy or download as ." + getCurrentExport().ext + ".";
+
+        if (state.activeTab === "preview") {
+          const ths = p.headers.map(function (h) { return "<th>" + escapeHtml(h) + "</th>"; }).join("");
+          const trs = p.rows.map(function (r) {
+            return "<tr>" + r.map(function (c) { return "<td>" + escapeHtml(c) + "</td>"; }).join("") + "</tr>";
+          }).join("");
+          el.outputContainer.innerHTML =
+            '<div class="preview-wrap"><table class="data-table"><thead><tr>' + ths + "</tr></thead><tbody>" +
+            (trs || '<tr><td colspan="' + p.headers.length + '">Header row detected, 0 data rows.</td></tr>') +
+            "</tbody></table></div>";
+        } else if (state.activeTab === "json") {
+          el.outputContainer.innerHTML = '<pre class="code-out">' + escapeHtml(p.jsonStr) + "</pre>";
+        } else if (state.activeTab === "csv") {
+          el.outputContainer.innerHTML = '<pre class="code-out">' + escapeHtml(p.csvStr) + "</pre>";
+        } else if (state.activeTab === "md") {
+          el.outputContainer.innerHTML = '<pre class="code-out">' + escapeHtml(p.mdStr) + "</pre>";
+        }
+      }
+
+      // Batch API Request Builder
+      function buildBatchSnippets() {
+        const rawUrls = el.pdfUrlsInput.value
+          .split(/\r?\n/)
+          .map(function (u) { return u.trim(); })
+          .filter(function (u) { return u.length > 0; });
+
+        const validUrls = rawUrls.filter(function (u) { return /^https?:\/\//i.test(u); });
+        const invalidCount = rawUrls.length - validUrls.length;
+        const maxPages = Math.max(1, Math.min(500, parseInt(el.apiMaxPages.value, 10) || 25));
+
+        const payload = {
+          pdfUrls: validUrls,
+          tableStrategy: el.apiStrategy.value,
+          outputMode: el.apiOutputMode.value,
+          maxPagesPerPdf: maxPages,
+          includeCsv: el.apiIncludeCsv.checked,
+          includeMarkdown: el.apiIncludeMd.checked
+        };
+
+        const estUsd = (validUrls.length * 0.01).toFixed(2);
+        el.costEstimate.textContent = "Est. $" + estUsd + " (" + validUrls.length + " PDF" + (validUrls.length === 1 ? "" : "s") + ")";
+
+        if (validUrls.length === 0) {
+          el.copySnippetBtn.disabled = true;
+          el.snippetHint.className = "hint-inline warn";
+          el.snippetHint.textContent = "Enter at least one http:// or https:// PDF URL to generate a runnable snippet.";
+          el.snippetCode.textContent = "// Waiting for at least one valid public PDF URL...";
+          return;
+        }
+
+        el.copySnippetBtn.disabled = false;
+        if (invalidCount > 0) {
+          el.snippetHint.className = "hint-inline warn";
+          el.snippetHint.textContent = "Skipped " + invalidCount + " invalid line(s) missing http(s):// scheme.";
+        } else {
+          el.snippetHint.className = "hint-inline";
+          el.snippetHint.textContent = "Ready for " + validUrls.length + " public PDF URL" + (validUrls.length === 1 ? "" : "s") + ".";
+        }
+
+        const endpoint = "https://api.apify.com/v2/acts/pabloian92~pdf-table-extractor/run-sync-get-dataset-items";
+        const payloadPretty = JSON.stringify(payload, null, 2);
+
+        if (state.activeSnippet === "curl") {
+          el.snippetCode.textContent = [
+            'curl -X POST "' + endpoint + '?token=YOUR_APIFY_TOKEN" \\',
+            '  -H "Content-Type: application/json" \\',
+            "  -d '" + payloadPretty.replace(/'/g, "'\\''") + "'"
+          ].join("\n");
+        } else if (state.activeSnippet === "python") {
+          el.snippetCode.textContent = [
+            "import os, requests",
+            "",
+            'API_TOKEN = os.environ["APIFY_API_TOKEN"]',
+            'URL = "' + endpoint + '"',
+            "",
+            "payload = " + payloadPretty
+              .replace(/\btrue\b/g, "True")
+              .replace(/\bfalse\b/g, "False")
+              .replace(/\bnull\b/g, "None"),
+            "",
+            'resp = requests.post(URL, params={"token": API_TOKEN}, json=payload, timeout=120)',
+            "resp.raise_for_status()",
+            "tables = resp.json()",
+            'print(f"Extracted {len(tables)} table(s)")'
+          ].join("\n");
+        } else {
+          const n8nNode = {
+            name: "Extract PDF Tables (Apify)",
+            type: "n8n-nodes-base.httpRequest",
+            typeVersion: 4.2,
+            parameters: {
+              method: "POST",
+              url: endpoint,
+              sendQuery: true,
+              queryParameters: {
+                parameters: [{ name: "token", value: "={{ $env.APIFY_API_TOKEN }}" }]
+              },
+              sendBody: true,
+              specifyBody: "json",
+              jsonBody: payload
+            }
+          };
+          el.snippetCode.textContent = JSON.stringify(n8nNode, null, 2);
+        }
+      }
+
+      async function copyText(text, targetHintEl, btnEl) {
+        const origLabel = btnEl.textContent;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          btnEl.textContent = "Copied!";
+          targetHintEl.className = "hint-inline ok";
+          targetHintEl.textContent = "Copied to clipboard.";
+          setTimeout(function () { btnEl.textContent = origLabel; }, 1600);
+        } catch (err) {
+          targetHintEl.className = "hint-inline warn";
+          targetHintEl.textContent = "Clipboard access denied — select and copy directly from the box.";
+        }
+      }
+
+      // Wire events
+      document.querySelectorAll("[data-sample]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const key = btn.getAttribute("data-sample");
+          el.rawInput.value = SAMPLES[key] || "";
+          el.delimiterMode.value = "auto";
+          el.fileStatus.textContent = "Loaded sample: " + key.toUpperCase();
+          parseAndFormat();
+        });
+      });
+
+      [
+        el.rawInput, el.delimiterMode, el.emptyCellValue,
+        el.optFirstHeader, el.optTrim, el.optDropEmpty,
+        el.optDedupeHeaders, el.optParseNumbers
+      ].forEach(function (node) {
+        node.addEventListener("input", parseAndFormat);
+        node.addEventListener("change", parseAndFormat);
+      });
+
+      el.clearInputBtn.addEventListener("click", function () {
+        el.rawInput.value = "";
+        el.fileStatus.textContent = "No file loaded";
+        parseAndFormat();
+      });
+
+      function loadFile(file) {
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+          el.fileStatus.textContent = "File exceeds 5 MB browser limit — use Batch API below.";
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          el.rawInput.value = String(ev.target.result || "");
+          el.fileStatus.textContent = file.name + " (" + Math.max(1, Math.round(file.size / 1024)) + " KB)";
+          el.delimiterMode.value = "auto";
+          parseAndFormat();
+        };
+        reader.readAsText(file);
+      }
+
+      el.filePicker.addEventListener("change", function (ev) {
+        if (ev.target.files && ev.target.files[0]) loadFile(ev.target.files[0]);
+      });
+
+      el.dropZone.addEventListener("dragover", function (ev) {
+        ev.preventDefault();
+        el.dropZone.classList.add("dragover");
+      });
+
+      el.dropZone.addEventListener("dragleave", function () {
+        el.dropZone.classList.remove("dragover");
+      });
+
+      el.dropZone.addEventListener("drop", function (ev) {
+        ev.preventDefault();
+        el.dropZone.classList.remove("dragover");
+        if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]) {
+          loadFile(ev.dataTransfer.files[0]);
+        }
+      });
+
+      document.querySelectorAll("[data-tab]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("[data-tab]").forEach(function (b) { b.setAttribute("aria-selected", "false"); });
+          btn.setAttribute("aria-selected", "true");
+          state.activeTab = btn.getAttribute("data-tab");
+          renderOutput();
+        });
+      });
+
+      el.copyOutputBtn.addEventListener("click", function () {
+        const exp = getCurrentExport();
+        if (exp) copyText(exp.text, el.outputHint, el.copyOutputBtn);
+      });
+
+      el.downloadOutputBtn.addEventListener("click", function () {
+        const exp = getCurrentExport();
+        if (!exp) return;
+        const blob = new Blob([exp.text], { type: exp.mime + ";charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "cleaned-table." + exp.ext;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        el.outputHint.className = "hint-inline ok";
+        el.outputHint.textContent = "Downloaded cleaned-table." + exp.ext + " locally.";
+      });
+
+      document.querySelectorAll("[data-snippet]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("[data-snippet]").forEach(function (b) { b.setAttribute("aria-selected", "false"); });
+          btn.setAttribute("aria-selected", "true");
+          state.activeSnippet = btn.getAttribute("data-snippet");
+          buildBatchSnippets();
+        });
+      });
+
+      [
+        el.pdfUrlsInput, el.apiStrategy, el.apiOutputMode,
+        el.apiMaxPages, el.apiIncludeCsv, el.apiIncludeMd
+      ].forEach(function (node) {
+        node.addEventListener("input", buildBatchSnippets);
+        node.addEventListener("change", buildBatchSnippets);
+      });
+
+      el.copySnippetBtn.addEventListener("click", function () {
+        if (!el.copySnippetBtn.disabled) {
+          copyText(el.snippetCode.textContent, el.snippetHint, el.copySnippetBtn);
+        }
+      });
+
+      // Boot with Quarterly Financials sample
+      el.rawInput.value = SAMPLES.pdf;
+      parseAndFormat();
+      buildBatchSnippets();
+    })();
+  </script>
+</body>
+</html>
