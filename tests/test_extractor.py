@@ -11,8 +11,8 @@ import unittest
 import httpx
 import pymupdf
 
-from src.extractor import PDFParseError, extract_tables_from_pdf
-from src.ssrf import PDFDownloadError, SSRFBlockedError, is_ip_public, safe_fetch_pdf, validate_public_url
+from src.extractor import PDFParseError, extract_tables_from_pdf, extract_tables_isolated
+from src.ssrf import PDFDownloadError, SSRFBlockedError, _pin_request, is_ip_public, safe_fetch_pdf, validate_public_url
 
 
 def _make_ruled_pdf(pages: int = 2) -> bytes:
@@ -218,6 +218,46 @@ class TestSSRFAndDownload(unittest.TestCase):
         )
         self.assertEqual(dl.status_code, 200)
         self.assertTrue(dl.content.startswith(b"%PDF-"))
+
+
+class IsolationAndPinningTests(unittest.TestCase):
+    def test_isolated_extraction_matches_in_process(self) -> None:
+        pdf = _make_ruled_pdf(pages=2)
+        direct = extract_tables_from_pdf(pdf, source_url="x")
+        isolated = extract_tables_isolated(pdf, source_url="x")
+        self.assertEqual(direct, isolated)
+
+    def test_isolated_extraction_propagates_parse_errors(self) -> None:
+        with self.assertRaises(PDFParseError):
+            extract_tables_isolated(b"not a pdf")
+
+    def test_pin_request_uses_validated_ip_and_keeps_host(self) -> None:
+        url, headers, ext = _pin_request("https://example.com/a.pdf", ["93.184.216.34"])
+        self.assertEqual(url, "https://93.184.216.34/a.pdf")
+        self.assertEqual(headers, {"Host": "example.com"})
+        self.assertEqual(ext, {"sni_hostname": "example.com"})
+
+    def test_pin_request_ipv6_and_custom_port(self) -> None:
+        url, headers, _ = _pin_request("http://example.com:8080/x", ["2606:2800:220:1::1"])
+        self.assertEqual(url, "http://[2606:2800:220:1::1]:8080/x")
+        self.assertEqual(headers, {"Host": "example.com:8080"})
+
+    def test_fetch_connects_to_pinned_ip(self) -> None:
+        seen = {}
+
+        def handler(req: httpx.Request) -> httpx.Response:
+            seen["host"] = req.url.host
+            seen["header"] = req.headers["host"]
+            return httpx.Response(200, content=_make_ruled_pdf(1))
+
+        def resolver(host, port, **kw):
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port))]
+
+        res = asyncio.run(safe_fetch_pdf("https://example.com/r.pdf", resolver=resolver,
+                                         transport=httpx.MockTransport(handler)))
+        self.assertEqual(seen["host"], "93.184.216.34")
+        self.assertEqual(seen["header"], "example.com")
+        self.assertEqual(res.final_url, "https://example.com/r.pdf")
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ from typing import Any
 
 from apify import Actor
 
-from .extractor import PDFParseError, extract_tables_from_pdf
+from .extractor import PDFParseError, extract_tables_isolated
 from .ssrf import PDFDownloadError, SSRFBlockedError, safe_fetch_pdf
 
 # MuPDF C internals are not thread-safe and table detection is memory-intensive;
@@ -33,7 +33,7 @@ async def _process_one_pdf(
         downloaded = await safe_fetch_pdf(url, max_bytes=max_bytes)
         async with _PARSE_LOCK:
             extracted = await asyncio.to_thread(
-                extract_tables_from_pdf,
+                extract_tables_isolated,
                 downloaded.content,
                 source_url=downloaded.final_url,
                 max_pages=max_pages,

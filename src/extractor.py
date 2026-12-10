@@ -220,3 +220,48 @@ def extract_tables_from_pdf(
         result["pagesText"] = pages_text
 
     return result
+
+
+# --- Process-isolated extraction -------------------------------------------------
+# glibc keeps fragmented MuPDF arenas after large PDFs, so in-process gc.collect()
+# does not return RSS to the OS. A single recycled worker process gives a hard RSS
+# reset every N tasks and contains segfaults from corrupt C streams.
+import multiprocessing as _mp
+import os as _os
+from concurrent.futures import ProcessPoolExecutor as _PPE
+from concurrent.futures.process import BrokenProcessPool as _Broken
+
+_POOL: _PPE | None = None
+MAX_TASKS_PER_CHILD = int(_os.environ.get("PDF_MAX_TASKS_PER_CHILD", "10"))
+
+
+def _get_pool() -> _PPE:
+    global _POOL
+    if _POOL is None:
+        # max_tasks_per_child requires a non-fork start method (Python 3.11+).
+        _POOL = _PPE(
+            max_workers=1,
+            mp_context=_mp.get_context("spawn"),
+            max_tasks_per_child=MAX_TASKS_PER_CHILD,
+        )
+    return _POOL
+
+
+def _reset_pool() -> None:
+    global _POOL
+    if _POOL is not None:
+        _POOL.shutdown(wait=False, cancel_futures=True)
+        _POOL = None
+
+
+def _extract_kwargs_call(pdf_bytes: bytes, kwargs: dict[str, Any]) -> dict[str, Any]:
+    return extract_tables_from_pdf(pdf_bytes, **kwargs)
+
+
+def extract_tables_isolated(pdf_bytes: bytes, **kwargs: Any) -> dict[str, Any]:
+    """Run extract_tables_from_pdf in a recycled worker process (blocking call)."""
+    try:
+        return _get_pool().submit(_extract_kwargs_call, pdf_bytes, kwargs).result()
+    except _Broken as exc:
+        _reset_pool()
+        raise PDFParseError(f"PDF parser worker crashed (corrupt or hostile PDF): {exc}") from exc

@@ -37,6 +37,30 @@ class PDFDownloadError(RuntimeError):
     """Raised when downloading or validating a remote PDF fails."""
 
 
+def _pin_request(url: str, ips: list[str]) -> tuple[str, dict[str, str], dict[str, str]]:
+    """Return (pinned_url, extra_headers, extensions) so the connection goes to the
+    exact IP that was validated, closing the DNS-rebinding window between check and connect.
+
+    TLS SNI and certificate verification keep using the original hostname via the
+    ``sni_hostname`` extension; the Host header is preserved.
+    """
+    parsed = urlparse(url)
+    host = parsed.hostname or ""
+    try:
+        ipaddress.ip_address(host)
+        return url, {}, {}  # already an IP literal; nothing to pin
+    except ValueError:
+        pass
+    ip = ips[0]
+    ip_host = f"[{ip}]" if ":" in ip else ip
+    default_port = 443 if parsed.scheme.lower() == "https" else 80
+    netloc = f"{ip_host}:{parsed.port}" if parsed.port else ip_host
+    host_header = f"{host}:{parsed.port}" if parsed.port and parsed.port != default_port else host
+    pinned = parsed._replace(netloc=netloc).geturl()
+    extensions = {"sni_hostname": host} if parsed.scheme.lower() == "https" else {}
+    return pinned, {"Host": host_header}, extensions
+
+
 @dataclass
 class DownloadedPDF:
     requested_url: str
@@ -155,8 +179,9 @@ async def safe_fetch_pdf(
 
     async with httpx.AsyncClient(**client_kwargs) as client:
         for _ in range(max_redirects + 1):
-            validate_public_url(current_url, resolver=resolver)
-            async with client.stream("GET", current_url) as resp:
+            _, hop_ips = validate_public_url(current_url, resolver=resolver)
+            pinned_url, pin_headers, pin_ext = _pin_request(current_url, hop_ips)
+            async with client.stream("GET", pinned_url, headers=pin_headers, extensions=pin_ext) as resp:
                 if resp.status_code in {301, 302, 303, 307, 308}:
                     location = resp.headers.get("location")
                     if not location:
