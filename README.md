@@ -39,7 +39,8 @@ apify call pabloian92/pdf-table-extractor --input='{"pdfUrls":["https://raw.gith
   - `records`: Array of `{column: value}` JSON objects ready for SQL, Airtable, Google Sheets, or n8n.
   - `csv`: RFC-4180 compliant CSV string.
   - `markdown`: Clean Markdown table ready for LLM prompts and RAG vector ingestion.
-- **Verified extraction core:** Covered by 8 automated unit tests (`pytest`) validating table parsing, strategy fallback, CSV/Markdown rendering, and SSRF guards.
+- **Verified extraction core:** Covered by 13 automated unit tests (`pytest`) validating table parsing, strategy fallback, CSV/Markdown rendering, and SSRF guards.
+- **Measured memory (10 PDFs x 5 pages, ~255 KB each):** isolated recycled worker ends at 127 MB RSS vs 263 MB in-process, with the same runtime (~74 s vs 71 s).
 - **Run-level `SUMMARY` KPI report:** Writes `pdfsSucceeded`, `pdfsFailed`, `totalTablesExtracted`, `totalDataRows`, `chargedEvents`, and `durationMs` to the default Key-Value Store under `SUMMARY`.
 
 ## Sample Output (`outputMode: "per_table"`)
